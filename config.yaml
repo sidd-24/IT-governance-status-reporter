@@ -1,0 +1,46 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# config.yaml  —  IT Governance Status Reporter
+# Fill in your Jira details here. The script reads this file at runtime.
+# ─────────────────────────────────────────────────────────────────────────────
+
+jira:
+  base_url: "https://your-org.atlassian.net"   # e.g. https://acme.atlassian.net
+  email: "your.email@company.com"
+  api_token: "YOUR_JIRA_API_TOKEN"             # Generate at id.atlassian.com/manage-profile/security
+
+  # Projects to include in the report (use Jira project keys)
+  projects:
+    - "CLOUD"
+    - "PAY"
+    - "ERP"
+
+reporting:
+  period_days: 14                              # How many days back to include
+  output_dir: "./reports"                      # Where to save Excel reports
+
+kpis:
+  on_time_delivery_target: 85                  # % target
+  sla_resolution_target: 90                    # % tickets resolved within SLA
+  critical_defects_target: 0
+  capacity_utilisation_target: 80
+
+  # Jira statuses that count as "Done"
+  done_statuses:
+    - "Done"
+    - "Closed"
+    - "Resolved"
+
+  # Jira statuses that count as "In Progress"
+  in_progress_statuses:
+    - "In Progress"
+    - "In Review"
+    - "In Testing"
+
+  # Priority labels for high-risk items
+  high_priority_labels:
+    - "Critical"
+    - "High"
+
+  # Custom field ID for "Due Date" in your Jira instance
+  # Find this via: GET /rest/api/3/field
+  due_date_field: "duedate"                    # or "customfield_XXXXX"
