@@ -1,6 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # config.yaml  —  IT Governance Status Reporter
-# Fill in your Jira details here. The script reads this file at runtime.
+# Fill in your Jira details here, or set JIRA_BASE_URL / JIRA_EMAIL /
+# JIRA_API_TOKEN as environment variables (they take precedence).
 # ─────────────────────────────────────────────────────────────────────────────
 
 jira:
@@ -15,14 +16,24 @@ jira:
     - "ERP"
 
 reporting:
-  period_days: 14                              # How many days back to include
-  output_dir: "./reports"                      # Where to save Excel reports
+  period_days: 14                              # Reporting window, e.g. one sprint
+  output_dir: "./reports"                      # Where to save Excel and PDF reports
+  history_db: "./reports/kpi_history.sqlite"   # One KPI snapshot per run, for trends
+  trend_points: 12                             # How many past runs the trend charts show
 
 kpis:
-  on_time_delivery_target: 85                  # % target
-  sla_resolution_target: 90                    # % tickets resolved within SLA
+  on_time_delivery_target: 85                  # % resolved on or before the due date
+  sla_resolution_target: 90                    # % resolved within the priority's SLA
   critical_defects_target: 0
-  capacity_utilisation_target: 80
+  project_completion_rag_threshold: 70         # % done per project below which it turns red
+
+  # Resolution-time SLA per Jira priority, in calendar days (created -> resolved).
+  # Tickets without a priority are treated as Medium.
+  sla_days_by_priority:
+    Critical: 2
+    High: 5
+    Medium: 10
+    Low: 20
 
   # Jira statuses that count as "Done"
   done_statuses:
@@ -39,8 +50,13 @@ kpis:
   # Priority labels for high-risk items
   high_priority_labels:
     - "Critical"
+    - "Highest"
     - "High"
 
   # Custom field ID for "Due Date" in your Jira instance
   # Find this via: GET /rest/api/3/field
   due_date_field: "duedate"                    # or "customfield_XXXXX"
+
+steering:
+  # Optional AI-written commentary in the PDF (--ai-commentary). Needs GROQ_API_KEY.
+  groq_model: "openai/gpt-oss-120b"
