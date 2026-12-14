@@ -31,6 +31,11 @@ class JiraClient:
             return response.json()
         raise RuntimeError("unreachable")
 
+    def myself(self) -> dict:
+        """The authenticated user. Fails with 401 on bad credentials, which a search does not:
+        Jira runs it as an anonymous user and returns no issues."""
+        return self._get("myself", {})
+
     def search_issues(self, jql: str, fields: list, page_size: int = 100) -> list:
         """All issues matching a JQL query."""
         issues, token = [], None

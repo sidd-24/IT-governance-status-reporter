@@ -15,6 +15,10 @@ jira:
     - "PAY"
     - "ERP"
 
+  # Optional: keep all tickets in ONE Jira space and tag each with a workstream label
+  # (CLOUD, PAY, ERP above). Set this to that space's key; the report stays per workstream.
+  # space: "ITG"
+
 reporting:
   period_days: 14                              # Reporting window, e.g. one sprint
   output_dir: "./reports"                      # Where to save Excel and PDF reports

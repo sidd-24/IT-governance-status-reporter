@@ -177,3 +177,50 @@ def test_excel_and_pdf_outputs(cfg, tmp_path):
     pdf = build_pdf(k, cfg, hist, notes, str(tmp_path / "steering.pdf"))
     with open(pdf, "rb") as f:
         assert f.read(4) == b"%PDF"
+
+
+def test_live_run_with_no_issues_stops_before_writing_reports(monkeypatch, tmp_path):
+    monkeypatch.setattr(reporter, "fetch_issues", lambda cfg, since: [])
+    monkeypatch.setattr(reporter, "write_report", lambda *a: pytest.fail("report written for zero issues"))
+    monkeypatch.setattr("sys.argv", ["reporter", "--pdf", "--no-history"])
+    with pytest.raises(SystemExit, match="No issues found"):
+        reporter.main()
+
+
+
+class FakeJira:
+    """Stands in for JiraClient in fetch_issues; records the JQL and returns canned issues."""
+    issues, jql = [], None
+
+    def __init__(self, *args):
+        pass
+
+    def myself(self):
+        return {"displayName": "Tester"}
+
+    def search_issues(self, jql, fields):
+        FakeJira.jql = jql
+        return FakeJira.issues
+
+
+def test_one_space_reports_per_workstream_label(cfg, monkeypatch):
+    monkeypatch.setattr(reporter, "JiraClient", FakeJira)
+    FakeJira.issues = [{"key": "ITG-1", "fields": {"project": {"key": "ITG"}, "labels": ["pay", "urgent"]}}]
+    cfg["jira"]["space"] = "ITG"
+    issues = reporter.fetch_issues(cfg, PERIOD_FROM)
+    assert FakeJira.jql.startswith('project = "ITG" AND labels in ("CLOUD", "PAY", "ERP")')
+    assert issues[0]["fields"]["project"]["key"] == "PAY"
+
+
+def test_done_ticket_without_resolution_uses_the_date_it_moved_to_done(cfg, monkeypatch):
+    monkeypatch.setattr(reporter, "JiraClient", FakeJira)
+    moved = "2026-06-14T10:00:00.000+0200"
+    FakeJira.issues = [
+        {"key": "A", "fields": {"status": {"statusCategory": {"key": "done"}}, "resolutiondate": None,
+                                "statuscategorychangedate": moved}},
+        {"key": "B", "fields": {"status": {"statusCategory": {"key": "indeterminate"}}, "resolutiondate": None,
+                                "statuscategorychangedate": moved}},
+    ]
+    done, in_progress = reporter.fetch_issues(cfg, PERIOD_FROM)
+    assert done["fields"]["resolutiondate"] == moved
+    assert in_progress["fields"]["resolutiondate"] is None

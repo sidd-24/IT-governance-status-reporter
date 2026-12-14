@@ -59,7 +59,7 @@ export JIRA_EMAIL=you@company.com
 export JIRA_API_TOKEN=...          # id.atlassian.com/manage-profile/security/api-tokens
 python jira_status_reporter.py --pdf
 
-pytest -v                          # 18 tests, no Jira or network needed
+pytest -v                          # 21 tests, no Jira or network needed
 ```
 
 | Option | Effect |
@@ -73,7 +73,7 @@ pytest -v                          # 18 tests, no Jira or network needed
 
 ## Configuration (`config.yaml`)
 
-- **Jira:** site, account and projects. Secrets can come from the `JIRA_*` environment variables instead.
+- **Jira:** site, account and projects. Secrets can come from the `JIRA_*` environment variables instead. To keep everything in one Jira space, set `space` to its key and tag each ticket with a workstream label (CLOUD, PAY, ERP); the report stays per workstream.
 - **Reporting:** period length, output folder, history database and number of trend points.
 - **KPI targets:** on-time and SLA targets, the critical-defect target, and the per-project completion threshold.
 - **`sla_days_by_priority`:** the resolution-time SLA for each Jira priority. Tickets without a priority count as Medium.

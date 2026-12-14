@@ -58,13 +58,27 @@ def load_config(path="config.yaml") -> dict:
 def fetch_issues(cfg: dict, period_from: date) -> list:
     jira = cfg["jira"]
     client = JiraClient(jira["base_url"], jira["email"], jira["api_token"])
+    print(f"Authenticated as {client.myself().get('displayName', '?')}")
     keys = ", ".join(f'"{p}"' for p in jira["projects"])
+    space = jira.get("space")
+    scope = f'project = "{space}" AND labels in ({keys})' if space else f"project in ({keys})"
     # Everything still open, plus anything updated in the period (for delivered tickets)
-    jql = (f"project in ({keys}) AND (statusCategory != Done OR updated >= '{period_from.isoformat()}') "
+    jql = (f"{scope} AND (statusCategory != Done OR updated >= '{period_from.isoformat()}') "
            f"ORDER BY updated DESC")
-    fields = ["summary", "status", "issuetype", "priority", "assignee", "project",
-              cfg["kpis"].get("due_date_field", "duedate"), "resolutiondate", "created"]
-    return client.search_issues(jql, fields)
+    fields = ["summary", "status", "issuetype", "priority", "assignee", "project", "labels",
+              cfg["kpis"].get("due_date_field", "duedate"), "resolutiondate", "statuscategorychangedate", "created"]
+    issues = client.search_issues(jql, fields)
+    for i in issues:
+        f = i["fields"]
+        # Workflows without a resolution step leave Done tickets "Unresolved"; use when they moved to Done
+        if not f.get("resolutiondate") and (f.get("status") or {}).get("statusCategory", {}).get("key") == "done":
+            f["resolutiondate"] = f.get("statuscategorychangedate")
+    if space:
+        # Report each ticket under its workstream label, as if the workstream were its own project
+        for i in issues:
+            label = next(l.upper() for l in i["fields"]["labels"] if l.upper() in jira["projects"])
+            i["fields"]["project"] = {"key": label, "name": label}
+    return issues
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -365,6 +379,10 @@ def main():
         print(f"Connecting to Jira at {cfg['jira']['base_url']} ...")
         issues = fetch_issues(cfg, period_from)
         print(f"Found {len(issues)} issues.")
+        if not issues:
+            # An empty report would read as "all clear" and store a zero snapshot in the history
+            sys.exit(f"No issues found in projects {', '.join(projects)}. Check the project keys in the config "
+                     f"and that the tickets were imported.")
 
     kpis = calculate_kpis(issues, cfg, today, period_from)
     if not args.no_history:
