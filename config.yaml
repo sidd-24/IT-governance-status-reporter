@@ -31,9 +31,11 @@ kpis:
   # Tickets without a priority are treated as Medium.
   sla_days_by_priority:
     Critical: 2
+    Highest: 2                                 # Jira Cloud default name for the top priority
     High: 5
     Medium: 10
     Low: 20
+    Lowest: 20
 
   # Jira statuses that count as "Done"
   done_statuses:
